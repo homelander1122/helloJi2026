@@ -454,8 +454,13 @@ const BALLOONS = [
 
 // ───── Cake: a real 3D scene (three.js, loaded from a CDN only when this page opens) ─────
 const THREE_URL = "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
+let threePromise = null; // started while she is still on the password screen, so it is ready by the Celebrate page
+const loadThree = () => {
+  threePromise = threePromise || import(/* @vite-ignore */ THREE_URL).catch((e) => { threePromise = null; throw e; });
+  return threePromise;
+};
 
-async function mountCake3D(THREE, host, propsRef) {
+async function mountCake3D(THREE, host, propsRef, onReady) {
   const { MathUtils } = THREE;
   const R = 1, H = 0.9, BASE = 0.07, TAU = Math.PI * 2;                 // cake radius, height, board thickness
   const CUT_A = MathUtils.degToRad(150), CUT_B = MathUtils.degToRad(195); // the wedge that is cut out (front-left)
@@ -464,11 +469,9 @@ async function mountCake3D(THREE, host, propsRef) {
   const PLATE_AT = new THREE.Vector3(-1.95, 0, 0.35);
   const SPONGE = "#a46b39", JAM = "#4a1626", CREAM = "#f1e4d3", FILL = "#efe0cf";
 
-  try { await document.fonts.load('700 100px "Dancing Script"'); } catch (e) { /* fine, falls back */ }
-
   // ── renderer, camera, light ──
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.08;
   renderer.shadowMap.enabled = true;
@@ -490,14 +493,13 @@ async function mountCake3D(THREE, host, propsRef) {
     m.position.set(x, y, z); m.lookAt(0, 0, 0); envScene.add(m);
   };
   softbox(5, 5, 0, 5.5, 0, 8); softbox(3, 5, -5.5, 2.5, 2, 6); softbox(4, 3, 4, 2, -4, 3);
-  const envRT = pmrem.fromScene(envScene, 0.04);
-  scene.environment = envRT.texture;
+  let envRT = null; // the reflections are made just after the first picture is on screen
 
   scene.add(new THREE.HemisphereLight(0xfff2e6, 0x2a1535, 0.55));
   const key = new THREE.DirectionalLight(0xfff0e0, 2.6);   // main light: from the left, so shadows fall to the right
   key.position.set(-4.5, 6.5, 4.5);
   key.castShadow = true;
-  key.shadow.mapSize.set(window.innerWidth < 700 ? 1024 : 2048, window.innerWidth < 700 ? 1024 : 2048);
+  key.shadow.mapSize.set(1024, 1024);
   Object.assign(key.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5, near: 1, far: 20 });
   key.shadow.camera.updateProjectionMatrix();
   key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02;
@@ -509,17 +511,17 @@ async function mountCake3D(THREE, host, propsRef) {
   const mkCanvas = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return [c, c.getContext("2d")]; };
   const colorTex = (c) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t; };
   const noiseTex = (w, h, grooves) => { // frosting texture: fine grain, plus thin rings around the cake
-    const [c, g] = mkCanvas(w, h);
-    g.fillStyle = "#808080"; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < (w * h) / 5; i++) { const v = 112 + ((Math.random() * 46) | 0); g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
-    if (grooves) { g.fillStyle = "#2c2c2c"; grooves.forEach((y) => g.fillRect(0, y * h - 2, w, 4)); }
+    const [c, g] = mkCanvas(w, h), img = g.createImageData(w, h), d = img.data;
+    for (let i = 0; i < d.length; i += 4) { d[i] = d[i + 1] = d[i + 2] = 112 + ((Math.random() * 46) | 0); d[i + 3] = 255; }
+    g.putImageData(img, 0, 0);
+    if (grooves) { g.fillStyle = "#2c2c2c"; grooves.forEach((y) => g.fillRect(0, y * h - 1, w, 2)); }
     const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
   };
 
   // ── materials ──
   const sheen = { sheen: 0.6, sheenRoughness: 0.5, sheenColor: new THREE.Color(0xfff4ec) };
-  const frostSide = new THREE.MeshPhysicalMaterial({ color: 0xf2e7da, roughness: 0.58, envMapIntensity: 0.55, bumpMap: noiseTex(1024, 256, [0.3, 0.52, 0.74]), bumpScale: 2, ...sheen });
-  const frostTop = new THREE.MeshPhysicalMaterial({ color: 0xf4eadd, roughness: 0.52, envMapIntensity: 0.6, bumpMap: noiseTex(512, 512), bumpScale: 1.2, ...sheen });
+  const frostSide = new THREE.MeshPhysicalMaterial({ color: 0xf2e7da, roughness: 0.58, envMapIntensity: 0.55, bumpMap: noiseTex(512, 128, [0.3, 0.52, 0.74]), bumpScale: 2, ...sheen });
+  const frostTop = new THREE.MeshPhysicalMaterial({ color: 0xf4eadd, roughness: 0.52, envMapIntensity: 0.6, bumpMap: noiseTex(256, 256), bumpScale: 1.2, ...sheen });
   const dollopMat = new THREE.MeshPhysicalMaterial({ color: 0xf6ecdf, roughness: 0.5, envMapIntensity: 0.6, ...sheen });
   const goldMat = new THREE.MeshStandardMaterial({ color: 0xc58a43, metalness: 0.75, roughness: 0.32, envMapIntensity: 1.3 });
 
@@ -529,7 +531,7 @@ async function mountCake3D(THREE, host, propsRef) {
     const bands = [[0, 0.075, CREAM], [0.075, 0.30, SPONGE], [0.30, 0.335, FILL], [0.335, 0.385, JAM], [0.385, 0.42, FILL],
       [0.42, 0.66, SPONGE], [0.66, 0.695, FILL], [0.695, 0.745, JAM], [0.745, 0.78, FILL], [0.78, 0.945, SPONGE], [0.945, 1, CREAM]];
     bands.forEach(([a, b, col]) => { g.fillStyle = col; g.fillRect(0, a * 512, 1024, (b - a) * 512 + 1); });
-    for (let i = 0; i < 9000; i++) { // crumbs
+    for (let i = 0; i < 3500; i++) { // crumbs
       const y = Math.random() * 512, band = bands.find(([a, b]) => y / 512 >= a && y / 512 < b);
       if (!band || band[2] !== SPONGE) continue;
       g.fillStyle = Math.random() < 0.5 ? "rgba(70,35,15,.35)" : "rgba(230,175,110,.30)";
@@ -582,12 +584,17 @@ async function mountCake3D(THREE, host, propsRef) {
   // whole cake
   const whole = new THREE.Group();
   whole.add(body(0, TAU), dollops(arcItems(0, TAU, 44, R - 0.03, topY, 0.092, 0.075)), dollops(arcItems(0, TAU, 76, R + 0.012, baseY, 0.062, 0.05)));
-  const decal = (() => { // writing on top
+  const decal = (() => { // writing on top (redrawn once the cursive font is ready, without making anyone wait)
     const [c, g] = mkCanvas(1024, 1024);
-    g.textAlign = "center"; g.fillStyle = "rgba(168,69,107,.95)";
-    g.font = '700 130px "Dancing Script", cursive'; g.fillText("Happy Birthday", 512, 560);
-    g.font = '700 170px "Dancing Script", cursive'; g.fillText(HER + " ♥", 512, 740);
-    const m = new THREE.Mesh(new THREE.CircleGeometry(R * 0.8, 64), new THREE.MeshBasicMaterial({ map: colorTex(c), transparent: true, depthWrite: false }));
+    const draw = () => {
+      g.clearRect(0, 0, 1024, 1024); g.textAlign = "center"; g.fillStyle = "rgba(168,69,107,.95)";
+      g.font = '700 130px "Dancing Script", cursive'; g.fillText("Happy Birthday", 512, 560);
+      g.font = '700 170px "Dancing Script", cursive'; g.fillText(HER + " ♥", 512, 740);
+    };
+    draw();
+    const map = colorTex(c);
+    if (document.fonts) document.fonts.load('700 100px "Dancing Script"').then(() => { draw(); map.needsUpdate = true; }).catch(() => {});
+    const m = new THREE.Mesh(new THREE.CircleGeometry(R * 0.8, 64), new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false }));
     m.rotation.x = -Math.PI / 2; m.position.y = BASE + H + 0.004; return m;
   })();
   whole.add(decal);
@@ -677,6 +684,7 @@ async function mountCake3D(THREE, host, propsRef) {
 
   // ── animation loop ──
   const st = { knife: 0, cut: 0 };
+  let envReady = false, shown = 0;
   const elev = MathUtils.degToRad(24);
   let raf = 0, last = performance.now();
   const frame = (now) => {
@@ -684,11 +692,11 @@ async function mountCake3D(THREE, host, propsRef) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     const time = now / 1000, p = propsRef.current;
 
-    st.knife = p.knife && !p.cut ? Math.min(1, st.knife + dt / 0.75) : 0;
+    st.knife = p.knife && !p.cut ? Math.min(1, st.knife + dt / 0.6) : 0;
     knife.visible = st.knife > 0 && !p.cut;
     knife.position.y = MathUtils.lerp(2.1, 0.62, st.knife * st.knife);
 
-    st.cut = p.cut ? Math.min(1, st.cut + dt / 1.4) : 0;
+    st.cut = p.cut ? Math.min(1, st.cut + dt / 1.1) : 0;
     const e = 1 - Math.pow(1 - st.cut, 3);
     whole.visible = !p.cut; cutG.visible = !!p.cut; sliceG.visible = !!p.cut; plate.visible = !!p.cut;
     cakeG.position.x = 0.9 * e;                                  // the cake makes room as the slice leaves
@@ -713,11 +721,16 @@ async function mountCake3D(THREE, host, propsRef) {
     camera.position.set(target.x + hr * Math.sin(sway), target.y + dist * Math.sin(elev), target.z + hr * Math.cos(sway));
     camera.lookAt(target);
     renderer.render(scene, camera);
+    if (envReady && ++shown === 2 && onReady) onReady(); // two good frames with reflections: now fade the cake in
   };
   raf = requestAnimationFrame(frame);
+  const envTimer = setTimeout(() => {
+    try { envRT = pmrem.fromScene(envScene, 0.04); scene.environment = envRT.texture; } catch (e) { console.warn(e); }
+    envReady = true;
+  }, 80);
 
   return () => {
-    cancelAnimationFrame(raf); ro.disconnect();
+    clearTimeout(envTimer); cancelAnimationFrame(raf); ro.disconnect();
     scene.traverse((o) => {
       if (o.geometry) o.geometry.dispose();
       (Array.isArray(o.material) ? o.material : o.material ? [o.material] : []).forEach((m) => {
@@ -725,9 +738,37 @@ async function mountCake3D(THREE, host, propsRef) {
         m.dispose();
       });
     });
-    envRT.dispose(); pmrem.dispose(); renderer.dispose();
+    if (envRT) envRT.dispose();
+    pmrem.dispose(); renderer.dispose();
     if (canvas.parentNode === host) host.removeChild(canvas);
   };
+}
+
+// shown while the 3D cake is being fetched and built: a little cake that bakes itself layer by layer
+function CakeLoader() {
+  const layer = (y, h, fill, i) => (
+    <rect key={i} className="layer-up" x="48" y={y} width="104" height={h} rx="6" fill={fill} style={{ animationDelay: `${i * 0.32}s` }} />
+  );
+  return (
+    <div className="flex h-full w-full flex-col items-center justify-center gap-2">
+      <svg viewBox="0 0 200 150" className="w-48 overflow-visible sm:w-56" aria-hidden="true">
+        <circle cx="100" cy="62" r="46" fill="rgba(249,168,201,.16)" className="glow" />
+        <ellipse cx="100" cy="128" rx="78" ry="12" fill="#c08a47" opacity=".9" />
+        {layer(98, 28, "#e9d7c6", 0)}
+        {layer(78, 22, "#a46b39", 1)}
+        {layer(64, 16, "#f1e4d3", 2)}
+        <g className="layer-up" style={{ animationDelay: ".96s" }}>
+          <rect x="97" y="30" width="6" height="34" rx="2" fill="#d9a441" />
+          <path className="flame" d="M100 12 C94 22,93 31,100 36 C107 31,106 22,100 12Z" fill="#fb923c" />
+          <path className="flame" d="M100 21 C97 26,97 31,100 33 C103 31,103 26,100 21Z" fill="#fde047" />
+        </g>
+      </svg>
+      <p className="font-nav text-xl text-rose-100 sm:text-2xl">
+        Baking your cake<span className="dot">.</span><span className="dot" style={{ animationDelay: ".2s" }}>.</span><span className="dot" style={{ animationDelay: ".4s" }}>.</span>
+      </p>
+      <div className="h-1 w-40 overflow-hidden rounded-full bg-white/10"><div className="load-bar h-full w-1/3 rounded-full bg-rose-300" /></div>
+    </div>
+  );
 }
 
 function Cake({ candle, lit, cut, knife }) {
@@ -735,16 +776,16 @@ function Cake({ candle, lit, cut, knife }) {
   const props = useRef({});
   props.current = { candle, lit, cut, knife };
   const [state, setState] = useState("loading"); // loading | ready | failed
+  const [gone, setGone] = useState(false);       // loader fully faded out
   useEffect(() => {
     let dead = false, off = null;
     (async () => {
       try {
-        const THREE = await import(/* @vite-ignore */ THREE_URL);
+        const THREE = await loadThree();
         if (dead) return;
-        const stop = await mountCake3D(THREE, host.current, props);
+        const stop = await mountCake3D(THREE, host.current, props, () => { if (!dead) setState("ready"); });
         if (dead) { stop(); return; }
         off = stop;
-        setState("ready");
       } catch (err) {
         console.error("3D cake failed:", err);
         if (!dead) setState("failed");
@@ -752,14 +793,19 @@ function Cake({ candle, lit, cut, knife }) {
     })();
     return () => { dead = true; if (off) off(); };
   }, []);
+  useEffect(() => {
+    if (state !== "ready") return;
+    const t = setTimeout(() => setGone(true), 800);
+    return () => clearTimeout(t);
+  }, [state]);
   return (
     <div className="relative mx-auto aspect-[31/20] w-full max-w-md">
-      <div ref={host} className="absolute inset-0" />
-      {state !== "ready" && (
-        <div className="absolute inset-0 flex items-center justify-center text-center">
+      <div ref={host} className={`absolute inset-0 transition-opacity duration-700 ${state === "ready" ? "opacity-100" : "opacity-0"}`} />
+      {!gone && (
+        <div className={`absolute inset-0 transition-opacity duration-700 ${state === "ready" ? "opacity-0" : "opacity-100"}`}>
           {state === "failed"
-            ? <span className="font-nav px-6 text-xl text-rose-100">The 3D cake needs an internet connection 🎂</span>
-            : <span className="beat text-6xl">🎂</span>}
+            ? <div className="flex h-full items-center justify-center px-6 text-center"><span className="font-nav text-xl text-rose-100">The 3D cake needs an internet connection 🎂</span></div>
+            : <CakeLoader />}
         </div>
       )}
     </div>
@@ -1120,6 +1166,7 @@ export default function App() {
   const [page, setPage] = useState(0);
   const [burst, layer] = useBursts();
   const [neon, neonLayer] = useNeonHearts();
+  useEffect(() => { loadThree().catch(() => {}); }, []); // pre-load the 3D cake library in the background
   const go = (i) => { setPage(i); window.scrollTo({ top: 0 }); };
 
   const [unlocked, setUnlocked] = useState(false);
@@ -1183,6 +1230,12 @@ export default function App() {
         @keyframes sparkle{0%,100%{opacity:.4;transform:scale(.5) rotate(0)}50%{opacity:1;transform:scale(1.15) rotate(25deg)}}
         .neon-heart{opacity:0;animation:neonHeart 2.7s ease-out forwards}
         .sparkle{animation:sparkle 1s ease-in-out infinite}
+        @keyframes layerUp{0%{opacity:0;transform:translateY(14px) scaleY(.2)}22%{opacity:1;transform:translateY(0) scaleY(1)}86%{opacity:1}100%{opacity:0}}
+        @keyframes dotFade{0%,100%{opacity:.2}50%{opacity:1}}
+        @keyframes loadBar{from{transform:translateX(-110%)}to{transform:translateX(320%)}}
+        .layer-up{transform-box:fill-box;transform-origin:50% 100%;opacity:0;animation:layerUp 2.8s ease-in-out infinite}
+        .dot{animation:dotFade 1.2s ease-in-out infinite}
+        .load-bar{animation:loadBar 1.5s ease-in-out infinite}
         .rise{opacity:0;animation:rise .7s ease forwards}
         .letter{opacity:0;animation:letter .6s cubic-bezier(.2,.9,.3,1.2) forwards}
         .float-up{animation:floatUp 2.6s ease-out forwards}
