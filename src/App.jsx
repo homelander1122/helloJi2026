@@ -468,6 +468,7 @@ async function mountCake3D(THREE, host, propsRef, onReady) {
   const SLICE_AT = new THREE.Vector3(-1.52, -0.02, 0.1);                 // where the slice's pointed end rests
   const PLATE_AT = new THREE.Vector3(-1.95, 0, 0.35);
   const SPONGE = "#a46b39", JAM = "#4a1626", CREAM = "#f1e4d3", FILL = "#efe0cf";
+  const breathe = () => new Promise((r) => setTimeout(r, 16)); // lets the browser draw a frame between heavy steps
 
   // ── renderer, camera, light ──
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -506,6 +507,7 @@ async function mountCake3D(THREE, host, propsRef, onReady) {
   scene.add(key);
   const fill = new THREE.DirectionalLight(0xb8c8ff, 0.6); fill.position.set(5, 2, 3); scene.add(fill);
   const rim = new THREE.DirectionalLight(0xffd9f0, 1.2); rim.position.set(0, 3, -6); scene.add(rim);
+  await breathe();
 
   // ── small canvas helpers for textures ──
   const mkCanvas = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return [c, c.getContext("2d")]; };
@@ -544,6 +546,7 @@ async function mountCake3D(THREE, host, propsRef, onReady) {
     return colorTex(c);
   })();
   const faceMat = new THREE.MeshStandardMaterial({ map: faceTex, roughness: 0.8, envMapIntensity: 0.3, side: THREE.DoubleSide });
+  await breathe();
 
   // ── building blocks ──
   const body = (start, len) => { // a round cake (or a wedge of one)
@@ -642,8 +645,8 @@ async function mountCake3D(THREE, host, propsRef, onReady) {
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
     sp.scale.set(0.9, 0.9, 1); sp.position.y = 0.12; return sp;
   })();
-  const candleLight = new THREE.PointLight(0xffb45a, 0.9, 4, 2); candleLight.position.y = 0.14;
-  flameG.add(glow, candleLight);
+  const candleLight = new THREE.PointLight(0xffb45a, 0, 4, 2); candleLight.position.set(0, BASE + H + 0.8, -0.12); scene.add(candleLight);
+  flameG.add(glow);
   candleG.add(candle, wick, flameG);
   candleG.position.set(0, BASE + H, -0.12);
 
@@ -670,6 +673,12 @@ async function mountCake3D(THREE, host, propsRef, onReady) {
   ring.rotation.x = -Math.PI / 2; ring.position.y = 0.001;
 
   scene.add(stage, ring, cakeG, sliceG, plate, knife);
+  await breathe();
+  // compile every shader now (including the parts that are hidden until the cut), without freezing the page
+  const later = [cutG, sliceG, plate, knife], wasVisible = later.map((o) => o.visible);
+  later.forEach((o) => { o.visible = true; });
+  try { if (renderer.compileAsync) await renderer.compileAsync(scene, camera); else renderer.compile(scene, camera); } catch (e) { /* fine */ }
+  later.forEach((o, i) => { o.visible = wasVisible[i]; });
 
   // ── size ──
   let dist = 7.2;
@@ -690,6 +699,7 @@ async function mountCake3D(THREE, host, propsRef, onReady) {
   const frame = (now) => {
     raf = requestAnimationFrame(frame);
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (host.clientWidth === 0 && shown >= 2) return; // hidden for now (balloon step): nothing to draw
     const time = now / 1000, p = propsRef.current;
 
     st.knife = p.knife && !p.cut ? Math.min(1, st.knife + dt / 0.6) : 0;
@@ -711,6 +721,7 @@ async function mountCake3D(THREE, host, propsRef, onReady) {
     candleG.visible = !!p.candle && !p.cut;
     const lit = !!p.lit && candleG.visible;
     flameG.visible = lit;
+    candleLight.intensity = 0;
     if (lit) {
       const f = 1 + Math.sin(time * 23) * 0.06 + Math.sin(time * 37 + 1) * 0.05;
       flameG.scale.set(0.98 / f, f, 0.98 / f); flameG.rotation.z = Math.sin(time * 9) * 0.05;
@@ -744,27 +755,27 @@ async function mountCake3D(THREE, host, propsRef, onReady) {
   };
 }
 
-// shown while the 3D cake is being fetched and built: a little cake that bakes itself layer by layer
+// shown while the 3D cake is built: a little cake bakes itself layer by layer (only transform/opacity animations,
+// so it stays smooth even while the browser is busy)
 function CakeLoader() {
-  const layer = (y, h, fill, i) => (
-    <rect key={i} className="layer-up" x="48" y={y} width="104" height={h} rx="6" fill={fill} style={{ animationDelay: `${i * 0.32}s` }} />
-  );
+  const d = (i) => ({ animationDelay: `${i * 0.32 - 1.2}s` });
   return (
-    <div className="flex h-full w-full flex-col items-center justify-center gap-2">
-      <svg viewBox="0 0 200 150" className="w-48 overflow-visible sm:w-56" aria-hidden="true">
-        <circle cx="100" cy="62" r="46" fill="rgba(249,168,201,.16)" className="glow" />
-        <ellipse cx="100" cy="128" rx="78" ry="12" fill="#c08a47" opacity=".9" />
-        {layer(98, 28, "#e9d7c6", 0)}
-        {layer(78, 22, "#a46b39", 1)}
-        {layer(64, 16, "#f1e4d3", 2)}
-        <g className="layer-up" style={{ animationDelay: ".96s" }}>
-          <rect x="97" y="30" width="6" height="34" rx="2" fill="#d9a441" />
-          <path className="flame" d="M100 12 C94 22,93 31,100 36 C107 31,106 22,100 12Z" fill="#fb923c" />
-          <path className="flame" d="M100 21 C97 26,97 31,100 33 C103 31,103 26,100 21Z" fill="#fde047" />
-        </g>
-      </svg>
+    <div className="flex h-full w-full flex-col items-center justify-center gap-3">
+      <div className="relative h-36 w-56 sm:h-40 sm:w-64">
+        <div className="load-glow absolute left-1/2 top-0 h-32 w-32 -translate-x-1/2 rounded-full" />
+        <div className="absolute bottom-0 left-1/2 h-5 w-52 -translate-x-1/2 rounded-[50%] bg-[#c08a47]/90 sm:w-60" />
+        <div className="absolute bottom-3 left-0 right-0 flex flex-col-reverse items-center">
+          <div className="lay h-9 w-40 rounded-xl bg-[#e9d7c6] sm:w-44" style={d(0)} />
+          <div className="lay h-7 w-36 rounded-xl bg-[#a46b39] sm:w-40" style={d(1)} />
+          <div className="lay h-5 w-32 rounded-xl bg-[#f1e4d3] sm:w-36" style={d(2)} />
+          <div className="lay h-9 w-1.5 rounded-sm bg-[#d9a441]" style={d(3)} />
+          <div className="lay" style={d(3)}>
+            <div className="flame-div h-5 w-3 rounded-[50%_50%_50%_50%/65%_65%_35%_35%] bg-gradient-to-t from-orange-400 to-yellow-200" />
+          </div>
+        </div>
+      </div>
       <p className="font-nav text-xl text-rose-100 sm:text-2xl">
-        Baking your cake<span className="dot">.</span><span className="dot" style={{ animationDelay: ".2s" }}>.</span><span className="dot" style={{ animationDelay: ".4s" }}>.</span>
+        Baking your cake<span className="dot inline-block">.</span><span className="dot inline-block" style={{ animationDelay: ".2s" }}>.</span><span className="dot inline-block" style={{ animationDelay: ".4s" }}>.</span>
       </p>
       <div className="h-1 w-40 overflow-hidden rounded-full bg-white/10"><div className="load-bar h-full w-1/3 rounded-full bg-rose-300" /></div>
     </div>
@@ -938,10 +949,6 @@ function Celebrate({ burst, duck, onNext }) {
           <p className="font-nav mt-2 text-xl text-rose-100 sm:text-2xl">
             {blown ? "Keep it safe in your heart. Now for the cake…" : lit ? "Close your eyes, think of your wish, then blow it out." : "Tap the button to light it."}
           </p>
-          <div className="mt-6"><Cake candle lit={lit} /></div>
-          {!blown && (!lit
-            ? <button onClick={(e) => { e.stopPropagation(); setLit(true); }} className={btn}>🕯️ Light the candle</button>
-            : <button onClick={blow} className={btn}>💨 Blow it out</button>)}
         </>
       )}
 
@@ -953,7 +960,18 @@ function Celebrate({ burst, duck, onNext }) {
           <p key={cut ? "d" : "w"} className="font-nav rise mt-2 text-xl text-rose-100 sm:text-2xl" style={{ animationDelay: cut ? "1.2s" : "0s" }}>
             {cut ? `Wishing you a year as sweet as you are. Love, ${ME}` : "Your wish is made. Time for the best part."}
           </p>
-          <div className="mt-6"><Cake cut={cut} knife={knife} /></div>
+        </>
+      )}
+
+      {/* one cake for the whole page: it is built quietly while the balloons are popped, so it is ready at the candle step */}
+      <div className={stage === "balloons" ? "hidden" : "rise mt-6"}>
+        <Cake candle={stage === "candle"} lit={lit} cut={cut} knife={knife} />
+      </div>
+      {stage === "candle" && !blown && (!lit
+        ? <button onClick={(e) => { e.stopPropagation(); setLit(true); }} className={btn}>🕯️ Light the candle</button>
+        : <button onClick={blow} className={btn}>💨 Blow it out</button>)}
+      {stage === "cake" && (
+        <>
           {!knife && <button onClick={slice} className={btn}>🔪 Cut the cake</button>}
           {cut && (
             <button onClick={(e) => { e.stopPropagation(); onNext(); }} className={btn + " rise"} style={{ animationDelay: "1.6s" }}>
@@ -1233,7 +1251,9 @@ export default function App() {
         @keyframes layerUp{0%{opacity:0;transform:translateY(14px) scaleY(.2)}22%{opacity:1;transform:translateY(0) scaleY(1)}86%{opacity:1}100%{opacity:0}}
         @keyframes dotFade{0%,100%{opacity:.2}50%{opacity:1}}
         @keyframes loadBar{from{transform:translateX(-110%)}to{transform:translateX(320%)}}
-        .layer-up{transform-box:fill-box;transform-origin:50% 100%;opacity:0;animation:layerUp 2.8s ease-in-out infinite}
+        .lay{transform-origin:50% 100%;animation:layerUp 2.8s ease-in-out infinite;will-change:transform,opacity}
+        .flame-div{transform-origin:50% 100%;animation:flicker .35s ease-in-out infinite}
+        .load-glow{background:radial-gradient(circle,rgba(249,168,201,.38),transparent 70%);animation:glowPulse 1.6s ease-in-out infinite}
         .dot{animation:dotFade 1.2s ease-in-out infinite}
         .load-bar{animation:loadBar 1.5s ease-in-out infinite}
         .rise{opacity:0;animation:rise .7s ease forwards}
