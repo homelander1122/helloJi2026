@@ -368,9 +368,55 @@ function LoveLines({ text, startDelay = 1800, onDone }) {
 
 function Surprise({ burst, onRestart }) {
   const [yes, setYes] = useState(false);
-  const [no, setNo] = useState({ x: 0, y: 0, tries: 0 });
-  const dodge = () =>
-    setNo((p) => ({ x: (Math.random() - 0.5) * 140, y: (Math.random() - 0.5) * 160, tries: p.tries + 1 }));
+  // the cheeky "No" button: it runs away all over the screen, shrinks, and finally gives up
+  const [tries, setTries] = useState(0);
+  const [pos, setPos] = useState(null);   // null = still sitting next to "Yes"
+  const [tilt, setTilt] = useState(0);
+  const noRef = useRef(null);
+  const noSize = useRef({ w: 90, h: 48 });
+  const lastPos = useRef(null);
+  const lastDodge = useRef(0);
+  const GIVE_UP = 9;
+  const giveUp = tries >= GIVE_UP;
+  const NO_LINES = ["No", "Are you sure? 🥺", "Think again 😏", "Wrong button! 🙈", "Too slow 😜", "Nice try 😂", "Error 404: “No” not found", "Pretty please? 🥹", "Okay okay…"];
+  const CAPTIONS = ["Choose wisely 😉", "The No button is feeling shy 🙈", "It really doesn't want to be caught 😂", "Maybe try the other one 👉",
+    "It's getting dizzy 🥴", "Still trying? I admire the effort 😌", "The Yes button is getting bigger… 👀", "The No button has left the chat 🏃", "Fine, it gave up. Your move 💖"];
+
+  const spot = () => { // a new place on screen, away from the last one, never under the menu or the music button
+    const W = window.innerWidth, H = window.innerHeight, { w, h } = noSize.current;
+    const pick = () => ({ x: 12 + Math.random() * Math.max(10, W - w - 24), y: 90 + Math.random() * Math.max(10, H - h - 190) });
+    for (let i = 0; i < 12; i++) {
+      const c = pick(), l = lastPos.current;
+      if (!l || Math.hypot(c.x - l.x, c.y - l.y) > 160) return c;
+    }
+    return pick();
+  };
+  const dodge = (e) => {
+    if (e && e.preventDefault) e.preventDefault();
+    const now = Date.now();
+    if (giveUp || now - lastDodge.current < 250) return; // touch fires several events at once
+    lastDodge.current = now;
+    let from = lastPos.current;
+    if (pos === null && noRef.current) {
+      const r = noRef.current.getBoundingClientRect();
+      noSize.current = { w: r.width, h: r.height };
+      from = { x: r.left, y: r.top };
+      setPos(from);
+    }
+    const to = spot();
+    if (from) burst(from.x + noSize.current.w / 2, from.y + noSize.current.h / 2, ["😂", "🙈", "😜", "🥺", "💔"], 3);
+    lastPos.current = to;
+    setTilt((Math.random() - 0.5) * 24);
+    setTries((t) => t + 1);
+    if (pos === null) requestAnimationFrame(() => requestAnimationFrame(() => setPos(to)));
+    else setPos(to);
+  };
+  useEffect(() => { if (giveUp) setPos(null); }, [giveUp]); // it gives up and comes back next to "Yes"
+  useEffect(() => { // it never sits still for long
+    if (pos === null || giveUp) return;
+    const id = setInterval(() => { const to = spot(); lastPos.current = to; setTilt((Math.random() - 0.5) * 24); setPos(to); }, 1700);
+    return () => clearInterval(id);
+  }, [pos === null, giveUp]);
   const [bloom, setBloom] = useState(false);
   const [typed, setTyped] = useState(false); // love message finished typing
   const again = useRef(null);
@@ -388,17 +434,26 @@ function Surprise({ burst, onRestart }) {
           <h2 className="font-script text-5xl text-rose-50 sm:text-7xl">One last question, <HerName /></h2>
           <p className="font-script mt-4 text-4xl text-amber-300 sm:text-5xl">Will you keep being mine?</p>
           <div className="mt-12 flex flex-wrap items-center justify-center gap-6">
-            <button onClick={accept}
-              className="rounded-full bg-amber-300 px-8 py-3 font-semibold text-[#1c0826] transition hover:scale-110"
-              style={{ transform: `scale(${Math.min(1 + no.tries * 0.12, 1.8)})` }}>
-              Yes
-            </button>
-            <button onMouseEnter={dodge} onTouchStart={dodge} onClick={dodge}
-              className="rounded-full border border-rose-300 px-6 py-3 text-rose-200 transition-transform duration-200"
-              style={{ transform: `translate(${no.x}px, ${no.y}px)` }}>
-              {no.tries > 3 ? "Fine, not possible" : "No"}
+            <span className="inline-block" style={{ transform: `scale(${Math.min(1 + tries * 0.08, 1.6)})`, transition: "transform .45s cubic-bezier(.34,1.56,.64,1)" }}>
+              <button onClick={accept}
+                className="yes-btn rounded-full px-9 py-3 text-xl font-bold text-[#1c0826]"
+                style={{ background: "linear-gradient(135deg,#ffd166,#ff8fb1)" }}>
+                Yes 💖
+              </button>
+            </span>
+            {pos !== null && <span aria-hidden="true" className="inline-block" style={{ width: noSize.current.w, height: noSize.current.h }} />}
+            <button ref={noRef}
+              onPointerEnter={dodge} onPointerDown={giveUp ? undefined : dodge} onClick={giveUp ? accept : dodge}
+              className={`font-nav whitespace-nowrap rounded-full border border-rose-300/70 bg-white/10 px-6 py-3 text-xl text-rose-100 shadow-lg backdrop-blur-sm ${giveUp ? "pop" : ""}`}
+              style={pos === null
+                ? { transform: `scale(${giveUp ? 1 : Math.max(0.7, 1 - tries * 0.04)})` }
+                : { position: "fixed", left: pos.x, top: pos.y, zIndex: 60,
+                    transform: `scale(${Math.max(0.7, 1 - tries * 0.04)}) rotate(${tilt}deg)`,
+                    transition: "left .45s cubic-bezier(.34,1.56,.64,1), top .45s cubic-bezier(.34,1.56,.64,1), transform .45s ease" }}>
+              {giveUp ? "Okay… YES 😭" : NO_LINES[Math.min(tries, NO_LINES.length - 1)]}
             </button>
           </div>
+          <p key={tries} className="font-nav rise mt-6 min-h-[2rem] text-xl text-rose-200 sm:text-2xl">{CAPTIONS[Math.min(tries, CAPTIONS.length - 1)]}</p>
         </>
       ) : (
         <div className="py-8">
@@ -426,12 +481,13 @@ const MELODY = [
   [392,.75],[392,.25],[784,1],[659,1],[523,1],[494,1],[440,1],
   [698,.75],[698,.25],[659,1],[523,1],[587,1],[523,2],
 ];
-function playMelody(onDone) {
+function playMelody(onDone, delay = 0.1) {
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) { onDone(); return { stop() {} }; }
   const ctx = new AC();
   const beat = 0.55;
-  let t = ctx.currentTime + 0.1;
+  if (ctx.state === "suspended") ctx.resume();
+  let t = ctx.currentTime + delay;
   MELODY.forEach(([f, b]) => {
     const o = ctx.createOscillator(), g = ctx.createGain(), d = b * beat;
     o.type = "triangle"; o.frequency.value = f;
@@ -444,6 +500,28 @@ function playMelody(onDone) {
   });
   const timer = setTimeout(onDone, (t - ctx.currentTime) * 1000);
   return { stop() { clearTimeout(timer); ctx.close().catch(() => {}); } };
+}
+
+let popCtx = null;
+function playPop() {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    popCtx = popCtx || new AC();
+    if (popCtx.state === "suspended") popCtx.resume();
+    const t = popCtx.currentTime, len = Math.floor(popCtx.sampleRate * 0.18);
+    const buf = popCtx.createBuffer(1, len, popCtx.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3); // a crack of noise that dies away
+    const src = popCtx.createBufferSource(); src.buffer = buf;
+    const filt = popCtx.createBiquadFilter(); filt.type = "bandpass"; filt.Q.value = 0.8;
+    filt.frequency.setValueAtTime(1800 + Math.random() * 900, t); filt.frequency.exponentialRampToValueAtTime(400, t + 0.15);
+    const g = popCtx.createGain(); g.gain.setValueAtTime(1.2, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+    src.connect(filt); filt.connect(g); g.connect(popCtx.destination); src.start(t);
+    const o = popCtx.createOscillator(), og = popCtx.createGain(); // plus a low thump
+    o.type = "sine"; o.frequency.setValueAtTime(220, t); o.frequency.exponentialRampToValueAtTime(60, t + 0.1);
+    og.gain.setValueAtTime(0.5, t); og.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+    o.connect(og); og.connect(popCtx.destination); o.start(t); o.stop(t + 0.13);
+  } catch (e) { /* no sound, no problem */ }
 }
 
 const BALLOONS = [
@@ -853,23 +931,30 @@ function Celebrate({ burst, duck, onNext }) {
   const left = BALLOONS.length - popped.length;
 
   const song = useRef(null);
+  const fade = useRef(null);
+  const popCount = useRef(0);
   const stopSong = () => {
+    clearInterval(fade.current);
     song.current?.stop?.();
     song.current?.pause?.();
     song.current = null;
     duck(false);
   };
-  const startSong = () => {
+  const startSong = (soft = false) => {
     stopSong();
-    duck(true); // quiet the background music while the birthday song plays
+    duck(true); // the main track stays silent while the birthday song plays
     const a = new Audio(BIRTHDAY_SONG);
     song.current = a;
-    a.onended = () => duck(false);
+    a.onended = () => duck(false); // when the song ends, the main track comes back
+    if (soft) { // fade in, so it comes in just after the last pop
+      a.volume = 0; let v = 0;
+      fade.current = setInterval(() => { v = Math.min(1, v + 0.12); a.volume = v; if (v >= 1) clearInterval(fade.current); }, 60);
+    }
     a.play().catch(() => { // no mp3 found: use the built-in melody
-      if (song.current === a) song.current = playMelody(() => duck(false));
+      if (song.current === a) song.current = playMelody(() => duck(false), soft ? 0.5 : 0.1);
     });
   };
-  useEffect(() => { startSong(); return stopSong; }, []);
+  useEffect(() => { duck(true); return stopSong; }, []); // main track is stopped as soon as she arrives here
 
   useEffect(() => {
     if (stage === "balloons" && left === 0) {
@@ -880,8 +965,11 @@ function Celebrate({ burst, duck, onNext }) {
 
   const pop = (e, i) => {
     e.stopPropagation();
+    playPop();
     setPopped((p) => [...p, i]);
     burst(e.clientX, e.clientY, ["💥", "✨", "🎉"], 6);
+    popCount.current += 1;
+    if (popCount.current === BALLOONS.length) startSong(true); // last balloon popped: now the birthday song
   };
   const blow = (e) => {
     e.stopPropagation();
@@ -1256,6 +1344,8 @@ export default function App() {
         .load-glow{background:radial-gradient(circle,rgba(249,168,201,.38),transparent 70%);animation:glowPulse 1.6s ease-in-out infinite}
         .dot{animation:dotFade 1.2s ease-in-out infinite}
         .load-bar{animation:loadBar 1.5s ease-in-out infinite}
+        @keyframes yesGlow{0%,100%{box-shadow:0 0 16px rgba(255,143,177,.5),0 6px 16px rgba(0,0,0,.35)}50%{box-shadow:0 0 36px rgba(255,143,177,.95),0 6px 16px rgba(0,0,0,.35)}}
+        .yes-btn{animation:yesGlow 1.6s ease-in-out infinite}
         .rise{opacity:0;animation:rise .7s ease forwards}
         .letter{opacity:0;animation:letter .6s cubic-bezier(.2,.9,.3,1.2) forwards}
         .float-up{animation:floatUp 2.6s ease-out forwards}
