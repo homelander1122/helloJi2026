@@ -390,7 +390,7 @@ function LoveLines({ text, startDelay = 1800, onDone }) {
   useEffect(() => {
     if (n >= units.length) return;
     const last = units[n - 1] || "";
-    const wait = n === 0 ? startDelay : last.startsWith(" ") ? 160 : 45; // small pause after each emoji
+    const wait = n === 0 ? startDelay : last.startsWith(" ") ? 70 : 20; // small pause after each emoji
     const t = setTimeout(() => setN(n + 1), wait);
     return () => clearTimeout(t);
   }, [n]);
