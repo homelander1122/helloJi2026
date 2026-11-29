@@ -130,7 +130,7 @@ const PAGES = [
   "A Little Magic",
 ]; // menu names
 
-const PASSWORD = "8110";
+const PASSWORD = "0412";
 
 // Put your mp3 files in the /public/music folder and list them here.
 // Your birthday song file (optional). If it is missing, a built-in "Happy Birthday" melody plays instead.
