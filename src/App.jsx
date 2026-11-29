@@ -13,7 +13,7 @@ const HerName = () => (
     <span className="font-display" style={{ fontSize: "1.2em", fontWeight: 700 }}>{HER.charAt(0)}</span>{HER.slice(1)}
   </>
 );
-const ME = "Rohan";           // your name
+const ME = "Dhruv";           // your name
 const OCCASION = "Happy Birthday"; // or "Happy Anniversary", "I Love You"...
 const LOVE_LINE = `${HER} I Love uhh so muchhh`; // typed out line by line on the last page
 
@@ -23,23 +23,61 @@ const REASONS = [
   { front: "Thumak Thumak", back: "It makes bad days disappear within seconds.", video: "/videos/thumak.mp4" },
   { front: "Ding Ding", back: "You notice people others walk past.", video: "/videos/ding.mp4" },
   { front: "kon hai Babu", back: "Yes, even that. It's how you get things done.", video: "/videos/kon-hai.mp4" },
-  { front: "color", back: "The only place that feels like home.", video: "/videos/color.mp4" },
+  { front: "Hmmmm... color", back: "The only place that feels like home.", video: "/videos/color.mp4" },
   { front: "Idhar dekho", back: "I want to be in the front row for every one.", video: "/videos/idhar-dekho.mp4" },
 ];
 
-const LETTER =
-  `Dear ${HER},\n\nEvery year I think I couldn't possibly be more grateful for you, and every year I'm wrong. Thank you for the patience, the late-night talks, and for making ordinary days feel like occasions.\n\nI hope this year gives you everything you give to others.\n\nForever yours,\n${ME}`;
+const LETTER_EN = `Wishing you very very Happy birthday Meri pyaari si jaan🥰🎉🥳.. aapko shiv ji hmesha khush rakhe cutie.. har chij de aapko Jo aap chahte ho..
+kash paas hote yrr cutie gale laga kar wish karna hai mujhe aapko..
+kiss karna hai aapke forehead pe dono hatho se aapka face hold karke or thanx bolna hai meri life me aane k liye.. itna pyaar karne k liye.. hmesha special feel karvane k liye.. sath me gaye trips ko yaadgaar banane k liye cutie ji.. humara chup chup k dekhna cutie ek dusre ko dekhna👀.. hath pakadna cutie.. hug karna jaanu (hn bs ek hi baar kiye hai par yrr me kabhi bhul nahi sakta usse kaafi special tha mere liye😊)..
+
+Ek to aap itni sundar ho yrr cutie.. pyaari si🥰.. cute si🤌🏼☺️.. hot to ho hi baby 🙈 😅.. or hn aapke vo cute cute things🫣😅(aaj Pitai mat karna cutie😅).. Aap Sach me kaafi pyaari ho jaanu🥰.. Paas rahte ho to sirf aap pe hi Nazar rehti hai or Dur rahte ho to Hamesha mind me rahte ho yrr pata nahi kesa jaadu kiya hai cutie ji aapne😅🌝..
+
+Me hmesha sath dunga bacha aapka kuch bhi ho jaaye jab koi nahi rahega tab bhi me rahunga aapke liye khada.. bs kabhi khud se dur mat karna yrr cutie.. agar mujhse kabhi kuch galti hogi bhi to mujhe batana aap me use thik karne koshish karunga pakka.. laga nahi tha kabhi kisi se itna pyaar ho jayega par aapse to had se jyada ho gaya hai yrr cutie.. or ab aapke alava kisi se kar bhi nahi paunga.. Samjh nhi aa raha cutie kya kya likhu 🥲.. Man kar raha hai bs apna dil nikal k aapko dedu cutie..
+
+Me sach me kaafi jyada lucky hu cutie ki mujhe aap mile.. aap sabse best ho yrr..
+Love you meri Jaan 🥰💞..`;
+const LETTER_HI_TITLE = `समर्पण ❤️`;
+const LETTER_HI = `मैं आपसे प्यार करता हूँ… और ये बात आपको पाने के लिए नहीं कहता।
+
+मुझे अच्छा लगता है आपका होना… आपकी छोटी-छोटी बातों पर हँसना, बिना किसी ख़ास वजह के कुछ बताते रहना और कभी-कभी अपनी ही बातों में खो जाना।
+
+आपको शायद पता भी नहीं कि आपकी कही हुई कितनी छोटी-छोटी बातें मेरे पास रह जाती हैं। कभी किसी काम के बीच अचानक याद आती हैं, तो कभी रात को सोने से पहले…
+
+मैंने कई बार सोचा है कि आख़िर आपके लिए ऐसा क्या महसूस करता हूँ, जिससे एक शब्द में समझा सकूँ। लेकिन हर बार लगता है कि आपको किसी एक वजह से चाहना, आपके साथ नाइंसाफ़ी होगी।
+
+क्योंकि आप अच्छी लगती हो तब भी, जब आप बहुत कुछ कहती हो… और तब भी, जब आपके पास कहने को कुछ नहीं होता।
+
+आप अच्छी लगती हो जब आप अपने में व्यस्त होती हो… और तब भी, जब हमारी बात नहीं होती।
+
+और अगर आप मुझसे कभी पूछो कि आख़िर इन सारी बातों का मतलब क्या है, तो शायद फिर से आपको समझा नहीं पाऊँगा।
+
+बस आपका हाथ थामकर इतना ही कहूँगा…
+कि मैं आपसे प्यार करता हूँ।
+और आज भी, इस बात को कहने के लिए मुझे किसी वजह की ज़रूरत नहीं। ❤️`;
+
+// typed one letter at a time (Hindi letters stay together with their marks, emojis stay whole)
+const splitUnits = (t) => (typeof Intl !== "undefined" && Intl.Segmenter
+  ? Array.from(new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(t), (x) => x.segment)
+  : [...t]);
+const LETTER_PARTS = [
+  { units: splitUnits(LETTER_EN + "\n\n"), cls: "font-nav text-[1.6rem] sm:text-4xl" },
+  { units: splitUnits(LETTER_HI_TITLE + "\n"), cls: "font-hindi text-center text-3xl font-bold sm:text-4xl" },
+  { units: splitUnits(LETTER_HI), cls: "font-hindi text-xl sm:text-2xl" },
+  { units: splitUnits("Aapka Dhruv 💞"), cls: "font-nav mt-8 text-right text-3xl sm:text-4xl" },
+];
+const LETTER_TOTAL = LETTER_PARTS.reduce((sum, p) => sum + p.units.length, 0);
 
 const PAGES = ["For You", "Your Voice", "Letter", "Celebrate", "A Little Magic"]; // menu names
 
-const PASSWORD = "1403";
+const PASSWORD = "8110";
 
 // Put your mp3 files in the /public/music folder and list them here.
 // Your birthday song file (optional). If it is missing, a built-in "Happy Birthday" melody plays instead.
 const BIRTHDAY_SONG = "/music/birthday.mp3";
 
 const TRACKS = [
-  { title: "Line without a Hook", src: "/music/justABoy.mp3" },
+  { title: "Line Without a Hook", src: "/music/justABoy.mp3" },
   { title: "Ye Tune Kya Kiya", src: "/music/yeTuneKyaKiya.mp3" },
   { title: "Dagabaaz Re", src: "/music/dagabaazRe.mp3" },
   { title: "SaudeBazi", src: "/music/saudebazi.mp3" },
@@ -128,14 +166,14 @@ function Reasons({ duck }) {
 
   return (
     <section className="mx-auto max-w-4xl px-6 py-12">
-      <h2 className="font-script text-5xl text-rose-50 sm:text-6xl">Everything About You Is Special</h2>
+      <h2 className="font-script text-5xl text-rose-50 pb-4 sm:text-6xl">Everything About You Is Special</h2>
       <p className="font-nav mt-2 text-xl text-rose-100 sm:text-2xl">Tap each card and discover a little moment that makes me smile☺️</p>
       <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
         {REASONS.map((r, i) => (
           <button key={i} onClick={() => flip(i)}
             className="card-wrap mx-auto h-40 w-full max-w-sm sm:h-44" aria-label={`Reason: ${r.front}`}>
             <div className={`card-inner relative h-full w-full ${flipped[i] ? "flipped" : ""}`}>
-              <div className="face absolute inset-0 flex items-center justify-center rounded-2xl bg-rose-300 p-4 font-display text-3xl text-[#1c0826]">
+              <div className="face absolute inset-0 flex items-center justify-center rounded-2xl bg-rose-300 p-4 font-display text-2xl text-[#6b2145]">
                 {r.front}
               </div>
               <div className="face back absolute inset-0 overflow-hidden rounded-2xl bg-[#3a1450] ring-1 ring-amber-300/60">
@@ -161,21 +199,27 @@ function Reasons({ duck }) {
 function Letter() {
   const [n, setN] = useState(0);
   useEffect(() => {
-    if (n >= LETTER.length) return;
-    const t = setTimeout(() => setN(n + 1), 35);
+    if (n >= LETTER_TOTAL) return;
+    const t = setTimeout(() => setN(Math.min(LETTER_TOTAL, n + 2)), 24);
     return () => clearTimeout(t);
   }, [n]);
+  let left = n, last = 0;
+  const shown = LETTER_PARTS.map((p, i) => { const take = Math.min(left, p.units.length); left -= take; if (take > 0) last = i; return take; });
   return (
     <section className="mx-auto max-w-2xl px-6 py-12">
       <h2 className="font-script text-5xl text-rose-50 sm:text-6xl">A letter for you</h2>
       <div className="mt-8 rounded-3xl p-5 shadow-2xl sm:p-8" style={{ background: "linear-gradient(160deg,#ffe9f0 0%,#ffd3df 45%,#f8a9c2 100%)" }}>
-        <p className="font-display min-h-[16rem] whitespace-pre-wrap text-2xl leading-relaxed text-[#6b2145] sm:text-3xl">
-          {LETTER.slice(0, n)}
-          {n < LETTER.length && <span className="blink">|</span>}
-        </p>
+        <div className="min-h-[16rem] leading-relaxed text-[#6b2145]">
+          {LETTER_PARTS.map((p, i) => shown[i] > 0 && (
+            <span key={i} className={`block whitespace-pre-wrap ${p.cls}`}>
+              {p.units.slice(0, shown[i]).join("")}
+              {i === last && n < LETTER_TOTAL && <span className="blink">|</span>}
+            </span>
+          ))}
+        </div>
       </div>
-      {n < LETTER.length && (
-        <button onClick={() => setN(LETTER.length)} className="font-nav mt-4 text-xl text-rose-200 underline sm:text-2xl">
+      {n < LETTER_TOTAL && (
+        <button onClick={() => setN(LETTER_TOTAL)} className="font-nav mt-4 text-xl text-rose-200 underline sm:text-2xl">
           Show the whole letter
         </button>
       )}
@@ -355,7 +399,7 @@ function LoveLines({ text, startDelay = 1800, onDone }) {
   return (
     <>
       {n > 0 && (
-        <div className="pop font-display mx-auto mt-10 w-full max-w-lg rounded-3xl px-5 py-4 text-left text-lg shadow-2xl sm:px-6 sm:py-5 sm:text-3xl"
+        <div className="pop font-nav mx-auto mt-10 w-full max-w-lg rounded-3xl px-5 py-4 text-left text-2xl shadow-2xl sm:px-6 sm:py-5 sm:text-3xl"
           style={{ background: "linear-gradient(160deg,#ffe9f0 0%,#ffd3df 45%,#f8a9c2 100%)", color: "#8a3358" }}>
           <p className="whitespace-pre-wrap">
             {units.slice(0, n).join("")}
@@ -380,7 +424,7 @@ function Surprise({ burst, onRestart }) {
   const lastDodge = useRef(0);
   const GIVE_UP = 9;
   const giveUp = tries >= GIVE_UP;
-  const NO_LINES = ["No", "Are you sure? 🥺", "Think again cutie😏", "Wrong button! 🙈", "Too slow 😜", "Nice try 😂", "Error 404: “No” not found", "Cutie please? 🥹", "Okay okay…"];
+  const NO_LINES = ["No", "Are you sure? 🥺", "Think again 😏", "Wrong button! 🙈", "Too slow 😜", "Nice try 😂", "Error 404: “No” not found", "Pretty please? 🥹", "Okay okay…"];
   const CAPTIONS = ["Choose wisely 😉", "The No button is feeling shy 🙈", "It really doesn't want to be caught 😂", "Maybe try the other one 👉",
     "It's getting dizzy 🥴", "Still trying? I admire the effort 😌", "The Yes button is getting bigger… 👀", "The No button has left the chat 🏃", "Fine, it gave up. Your move 💖"];
 
@@ -432,7 +476,7 @@ function Surprise({ burst, onRestart }) {
       {bloom && <Blossom onCovered={reveal} onDone={() => setBloom(false)} />}
       {bloom && !yes ? null : !yes ? (
         <>
-          <h2 className="font-script text-5xl text-rose-50 sm:text-7xl">One last question, Cutie</h2>
+          <h2 className="font-script text-5xl text-rose-50 sm:text-7xl">One last question, <HerName /></h2>
           <p className="font-script mt-4 text-4xl text-amber-300 sm:text-5xl">Will you keep being mine?</p>
           <div className="mt-12 flex flex-wrap items-center justify-center gap-6">
             <span className="inline-block" style={{ transform: `scale(${Math.min(1 + tries * 0.08, 1.6)})`, transition: "transform .45s cubic-bezier(.34,1.56,.64,1)" }}>
@@ -506,7 +550,7 @@ function playMelody(onDone, delay = 0.1) {
 let popCtx = null;
 // A balloon pop is four things at once: a sharp crack, the rubber snapping, a thump of air, and bits of rubber falling.
 // Put a real recording at public/sounds/pop.mp3 (and set POP_FILE) if you ever want the real thing.
-const POP_FILE = "/music/pop.mp3";
+const POP_FILE = "";
 function playPop() {
   if (POP_FILE) { const a = new Audio(POP_FILE); a.play().catch(() => {}); return; }
   try {
@@ -1153,7 +1197,7 @@ function Lock({ onUnlock }) {
             background: "#fda4af", color: "#1c0826", padding: "14px 28px", borderRadius: 999,
             fontSize: 22, fontWeight: 700, boxShadow: "0 10px 30px rgba(0,0,0,.5)", animation: "shake .5s ease",
           }}>
-          Try Again Cutie 💔
+          Try Again Babe 💔
         </div>
       )}
 
@@ -1327,11 +1371,12 @@ export default function App() {
     <div className="relative min-h-dvh w-full overflow-x-hidden bg-[#1c0826] text-rose-50 font-body" style={{ background: "#1c0826", color: "#fff1f4" }}
       onClick={(e) => { if (unlocked && !e.target.closest("button, video, a, input")) neon(e.clientX, e.clientY); }}>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Great+Vibes&family=Dancing+Script:wght@500;600;700&family=Cormorant+Garamond:ital,wght@1,600;1,700&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Great+Vibes&family=Dancing+Script:wght@500;600;700&family=Cormorant+Garamond:ital,wght@1,600;1,700&family=Kalam:wght@400;700&display=swap');
         .font-nav{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-weight:700}
         button{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-weight:700;font-size-adjust:.5}
         .plain-font button{font-family:inherit;font-style:normal;font-weight:400;font-size-adjust:none}
         .plain-font button.fw{font-weight:600}
+        .font-hindi{font-family:'Kalam','Noto Sans Devanagari','Mukta',system-ui,sans-serif;font-style:italic;line-height:1.9}
         .font-display{font-family:'Dancing Script','Segoe Script',cursive;font-weight:600}
         .font-body{font-family:'Dancing Script','Segoe Script',cursive;font-weight:500;font-size:1.2rem}
         @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
