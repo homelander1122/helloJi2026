@@ -381,7 +381,7 @@ function LoveLines({ text, startDelay = 1800, onDone }) {
   const units = [];
   lines.forEach((line, li) => {
     [...line].forEach((c) => units.push(c));
-    units.push(" " + (li === lines.length - 1 ? "💍❤️" : LOVE_EMOJIS[li % LOVE_EMOJIS.length]));
+    units.push(" " + (li === lines.length - 1 ? "❤️" : LOVE_EMOJIS[li % LOVE_EMOJIS.length]));
     if (li < lines.length - 1) units.push("\n");
   });
   const [n, setN] = useState(0);
@@ -402,7 +402,7 @@ function LoveLines({ text, startDelay = 1800, onDone }) {
   return (
     <>
       {n > 0 && (
-        <div className="pop font-nav mx-auto mt-10 w-full max-w-lg rounded-3xl px-5 py-4 text-left text-2xl shadow-2xl sm:px-6 sm:py-5 sm:text-3xl"
+        <div className="pop font-nav mx-auto mt-10 w-full max-w-lg rounded-3xl px-4 py-4 text-left text-2xl shadow-2xl sm:px-6 sm:py-5 sm:text-3xl"
           style={{ background: "linear-gradient(160deg,#ffe9f0 0%,#ffd3df 45%,#f8a9c2 100%)", color: "#8a3358" }}>
           <p className="whitespace-pre-wrap">
             {units.slice(0, n).join("")}
