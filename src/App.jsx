@@ -746,7 +746,7 @@ function Surprise({ burst, onRestart }) {
       burst(
         from.x + noSize.current.w / 2,
         from.y + noSize.current.h / 2,
-        ["🙁", "🤧", "😒", "🥺", "💔"],
+        ["", "", "", "", ""],
         3,
       );
     lastPos.current = to;
@@ -2286,7 +2286,7 @@ function Lock({ onUnlock }) {
         className="font-nav mx-auto mt-2 max-w-xs text-xl sm:text-2xl"
         style={{ color: "#f9a8c9" }}
       >
-        🔒 Enter our secret code to open your surprise.
+        🔒 Enter the secret code to open your surprise.
       </p>
 
       {/* dots */}
