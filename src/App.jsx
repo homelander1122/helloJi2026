@@ -27,12 +27,15 @@ const REASONS = [
   { front: "Idhar dekho", back: "I want to be in the front row for every one.", video: "/videos/idhar-dekho.mp4" },
 ];
 
-const LETTER_EN = `Wishing you very very Happy birthday Meri pyaari si jaan🥰🎉🥳.. aapko shiv ji hmesha khush rakhe cutie.. har chij de aapko Jo aap chahte ho..
-kash paas hote yrr cutie gale laga kar wish karna hai mujhe aapko..
-kiss karna hai aapke forehead pe dono hatho se aapka face hold karke or thanx bolna hai meri life me aane k liye.. itna pyaar karne k liye.. hmesha special feel karvane k liye.. sath me gaye trips ko yaadgaar banane k liye cutie ji.. humara chup chup k dekhna cutie ek dusre ko dekhna👀.. hath pakadna cutie.. hug karna jaanu (hn bs ek hi baar kiye hai par yrr me kabhi bhul nahi sakta usse kaafi special tha mere liye😊)..
+const LETTER_EN = `Wishing you very very Happy birthday Meri pyaari si jaan🥰🎉🥳.. aapko shiv ji hmesha khush rakhe cutie.. har chij de aapko Jo aap chahte ho.. hamesha healthy rakhe aapko..
+aapki sari wishes pure ho cutie
 
-Ek to aap itni sundar ho yrr cutie.. pyaari si🥰.. cute si🤌🏼☺️.. hot to ho hi baby 🙈 😅.. or hn aapke vo cute cute things🫣😅(aaj Pitai mat karna cutie😅).. Aap Sach me kaafi pyaari ho jaanu🥰.. Paas rahte ho to sirf aap pe hi Nazar rehti hai or Dur rahte ho to Hamesha mind me rahte ho yrr pata nahi kesa jaadu kiya hai cutie ji aapne😅🌝..
+kash paas hota yrr cutie gale laga kar wish karna chahta hu cutie aapko..
+kiss karna hai aapke forehead pe, dono hatho se aapka face hold karke or thanx bolna hai meri life me aane k liye.. itna jyada pyaar karne k liye.. hmesha special feel karvane k liye.. sath me gaye trips ko yaadgaar banane k liye cutie ji.. humara chup chup k dekhna cutie ek dusre ko👀.. hath pakadna cutie.. hug karna jaanu (hn bs ek hi baar kiye hai par yrr me kabhi bhul nahi sakta usse kaafi special tha mere liye😊)..
 
+Ek to aap itni sundar ho yrr cutie.. pyaari si🥰.. cute si🤌🏼☺️.. hot to ho hi baby 🙈 😅.. yrr hn aapke vo cute cute things🫣😅(aaj Pitai mat karna cutie😅).. Aap Sach me kaafi pyaari ho jaanu🥰.. Paas rahte ho to sirf aap pe hi Nazar rehti hai or Dur rahte ho to Hamesha mind me rahte ho yrr pata nahi kesa jaadu kiya hai cutie ji aapne😅🌝..
+
+Aapko sari khushiyan mile cutie mere hisse ki bhi.. Laado hamesha try karna yrr khush rahne ka..
 Me hmesha sath dunga bacha aapka kuch bhi ho jaaye jab koi nahi rahega tab bhi me rahunga aapke liye khada.. bs kabhi khud se dur mat karna yrr cutie.. agar mujhse kabhi kuch galti hogi bhi to mujhe batana aap me use thik karne koshish karunga pakka.. laga nahi tha kabhi kisi se itna pyaar ho jayega par aapse to had se jyada ho gaya hai yrr cutie.. or ab aapke alava kisi se kar bhi nahi paunga.. Samjh nhi aa raha cutie kya kya likhu 🥲.. Man kar raha hai bs apna dil nikal k aapko dedu cutie..
 
 Me sach me kaafi jyada lucky hu cutie ki mujhe aap mile.. aap sabse best ho yrr..
@@ -503,8 +506,8 @@ function Surprise({ burst, onRestart }) {
       ) : (
         <div className="py-8">
           <p className="pop text-6xl">💖</p>
-          <h2 className="rise font-script mt-4 text-6xl leading-tight sm:text-8xl" style={{ animationDelay: "0.3s", color: "#ffe4ec" }}>{OCCASION}, <HerName />!</h2>
-          <p className="rise font-display mt-4 text-3xl sm:text-4xl" style={{ animationDelay: "0.8s", color: "#ffe4ec" }}>I love you. Always have, always will.</p>
+          <h2 className="rise font-script mt-4 text-6xl leading-tight sm:text-8xl" style={{ animationDelay: "0.3s", color: "#ffe4ec" }}>Again {OCCASION} My Love!</h2>
+          <p className="rise font-nav mt-4 text-3xl sm:text-4xl" style={{ animationDelay: "0.8s", color: "#ffe4ec" }}>Every version of me will always choose you.</p>
           <p className="rise font-display mt-2 text-3xl sm:text-4xl" style={{ animationDelay: "1.3s", color: "#fcd34d" }}>Yours, {ME}</p>
           <LoveLines text={LOVE_LINE} onDone={() => setTyped(true)} />
           {typed && (
