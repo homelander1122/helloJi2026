@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 
 /* ───────── EDIT THESE ───────── */
-const HER_NAME = "Aanya";     // her name (the first letter is always made a capital)
+const HER_NAME = "Nabi";     // her name (the first letter is always made a capital)
 const HER = HER_NAME.charAt(0).toUpperCase() + HER_NAME.slice(1);
 // any capital letter in a script headline is made a bit bigger and clearer
 const Caps = ({ text }) => [...text].map((c, i) => (c !== c.toLowerCase()
@@ -32,13 +32,14 @@ const LETTER =
 
 const PAGES = ["For You", "Your Voice", "Letter", "Celebrate", "A Little Magic"]; // menu names
 
-const PASSWORD = "8110";
+const PASSWORD = "1403";
 
 // Put your mp3 files in the /public/music folder and list them here.
 // Your birthday song file (optional). If it is missing, a built-in "Happy Birthday" melody plays instead.
 const BIRTHDAY_SONG = "/music/birthday.mp3";
 
 const TRACKS = [
+  { title: "Line without a Hook", src: "/music/justABoy.mp3" },
   { title: "Ye Tune Kya Kiya", src: "/music/yeTuneKyaKiya.mp3" },
   { title: "Dagabaaz Re", src: "/music/dagabaazRe.mp3" },
   { title: "SaudeBazi", src: "/music/saudebazi.mp3" },
@@ -67,7 +68,8 @@ function useBursts() {
       ))}
     </div>
   );
-  return [burst, layer];
+  const clear = () => setItems([]);
+  return [burst, layer, clear];
 }
 
 /* ───────── pages ───────── */
@@ -93,7 +95,7 @@ function Home({ go, burst }) {
         I made this for you. Tap anywhere to let some love out, then take a look around.
       </p>
       <button onClick={() => go(1)}
-        className="rise mt-10 rounded-full bg-amber-300 px-8 py-3 font-semibold text-[#1c0826] transition hover:scale-105 hover:bg-amber-200 active:scale-95"
+        className="rise mt-10 rounded-full bg-amber-300 px-8 py-3 text-xl font-semibold text-[#1c0826] transition hover:scale-105 hover:bg-amber-200 active:scale-95"
         style={{ animationDelay: "1.9s" }}>
         Let's begin
       </button>
@@ -378,7 +380,7 @@ function Surprise({ burst, onRestart }) {
   const lastDodge = useRef(0);
   const GIVE_UP = 9;
   const giveUp = tries >= GIVE_UP;
-  const NO_LINES = ["No", "Are you sure? 🥺", "Think again 😏", "Wrong button! 🙈", "Too slow 😜", "Nice try 😂", "Error 404: “No” not found", "Pretty please? 🥹", "Okay okay…"];
+  const NO_LINES = ["No", "Are you sure? 🥺", "Think again cutie😏", "Wrong button! 🙈", "Too slow 😜", "Nice try 😂", "Error 404: “No” not found", "Cutie please? 🥹", "Okay okay…"];
   const CAPTIONS = ["Choose wisely 😉", "The No button is feeling shy 🙈", "It really doesn't want to be caught 😂", "Maybe try the other one 👉",
     "It's getting dizzy 🥴", "Still trying? I admire the effort 😌", "The Yes button is getting bigger… 👀", "The No button has left the chat 🏃", "Fine, it gave up. Your move 💖"];
 
@@ -424,14 +426,13 @@ function Surprise({ burst, onRestart }) {
   const accept = () => setBloom(true); // first the blossom scene, then the birthday message
   const reveal = () => {
     setYes(true); // the message sits under the flowers and shows as they fade
-    burst(window.innerWidth / 2, window.innerHeight * 0.7, ["🎉", "💖", "🌹", "✨", "🎂"], 40);
   };
   return (
     <section className="flex min-h-[75vh] flex-col items-center justify-center px-6 text-center">
       {bloom && <Blossom onCovered={reveal} onDone={() => setBloom(false)} />}
       {bloom && !yes ? null : !yes ? (
         <>
-          <h2 className="font-script text-5xl text-rose-50 sm:text-7xl">One last question, <HerName /></h2>
+          <h2 className="font-script text-5xl text-rose-50 sm:text-7xl">One last question, Cutie</h2>
           <p className="font-script mt-4 text-4xl text-amber-300 sm:text-5xl">Will you keep being mine?</p>
           <div className="mt-12 flex flex-wrap items-center justify-center gap-6">
             <span className="inline-block" style={{ transform: `scale(${Math.min(1 + tries * 0.08, 1.6)})`, transition: "transform .45s cubic-bezier(.34,1.56,.64,1)" }}>
@@ -464,7 +465,7 @@ function Surprise({ burst, onRestart }) {
           <LoveLines text={LOVE_LINE} onDone={() => setTyped(true)} />
           {typed && (
             <button ref={again} onClick={onRestart}
-              className="rise mb-16 mt-6 rounded-full bg-amber-300 px-8 py-3 font-semibold text-[#1c0826] transition hover:scale-105 active:scale-95">
+              className="rise mb-16 mt-6 rounded-full bg-amber-300 px-8 py-3 text-xl font-semibold text-[#1c0826] transition hover:scale-105 active:scale-95">
               ↺ Start again
             </button>
           )}
@@ -498,29 +499,45 @@ function playMelody(onDone, delay = 0.1) {
     o.start(t); o.stop(t + d);
     t += d;
   });
-  const timer = setTimeout(onDone, (t - ctx.currentTime) * 1000);
+  const timer = setTimeout(() => { ctx.close().catch(() => {}); onDone(); }, (t - ctx.currentTime) * 1000);
   return { stop() { clearTimeout(timer); ctx.close().catch(() => {}); } };
 }
 
 let popCtx = null;
+// A balloon pop is four things at once: a sharp crack, the rubber snapping, a thump of air, and bits of rubber falling.
+// Put a real recording at public/sounds/pop.mp3 (and set POP_FILE) if you ever want the real thing.
+const POP_FILE = "/music/pop.mp3";
 function playPop() {
+  if (POP_FILE) { const a = new Audio(POP_FILE); a.play().catch(() => {}); return; }
   try {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     popCtx = popCtx || new AC();
-    if (popCtx.state === "suspended") popCtx.resume();
-    const t = popCtx.currentTime, len = Math.floor(popCtx.sampleRate * 0.18);
-    const buf = popCtx.createBuffer(1, len, popCtx.sampleRate), d = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3); // a crack of noise that dies away
-    const src = popCtx.createBufferSource(); src.buffer = buf;
-    const filt = popCtx.createBiquadFilter(); filt.type = "bandpass"; filt.Q.value = 0.8;
-    filt.frequency.setValueAtTime(1800 + Math.random() * 900, t); filt.frequency.exponentialRampToValueAtTime(400, t + 0.15);
-    const g = popCtx.createGain(); g.gain.setValueAtTime(1.2, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
-    src.connect(filt); filt.connect(g); g.connect(popCtx.destination); src.start(t);
-    const o = popCtx.createOscillator(), og = popCtx.createGain(); // plus a low thump
-    o.type = "sine"; o.frequency.setValueAtTime(220, t); o.frequency.exponentialRampToValueAtTime(60, t + 0.1);
-    og.gain.setValueAtTime(0.5, t); og.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
-    o.connect(og); og.connect(popCtx.destination); o.start(t); o.stop(t + 0.13);
+    const ctx = popCtx;
+    if (ctx.state === "suspended") ctx.resume();
+    const t = ctx.currentTime, r = Math.random();
+    const out = ctx.createDynamicsCompressor(); // keeps the loud crack from distorting
+    out.threshold.value = -12; out.ratio.value = 6; out.connect(ctx.destination);
+    const noise = (dur, shape) => {
+      const n = Math.floor(ctx.sampleRate * dur), buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * shape(i / n);
+      const src = ctx.createBufferSource(); src.buffer = buf; return src;
+    };
+    const chain = (src, type, freq, q, gain, when = t) => {
+      const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+      const g = ctx.createGain(); g.gain.value = gain;
+      src.connect(f); f.connect(g); g.connect(out); src.start(when); return f;
+    };
+    chain(noise(0.03, (x) => Math.pow(1 - x, 4)), "highpass", 1500, 0.7, 1.5);            // 1) the crack
+    const snap = chain(noise(0.13, (x) => Math.pow(1 - x, 2.2)), "bandpass", 3400 + r * 1200, 1.2, 1.0); // 2) rubber snap
+    snap.frequency.setValueAtTime(3400 + r * 1200, t); snap.frequency.exponentialRampToValueAtTime(700, t + 0.11);
+    const o = ctx.createOscillator(), og = ctx.createGain();                              // 3) thump of air
+    o.type = "sine"; o.frequency.setValueAtTime(170 + r * 40, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.1);
+    og.gain.setValueAtTime(0.6, t); og.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+    o.connect(og); og.connect(out); o.start(t); o.stop(t + 0.13);
+    for (let k = 0; k < 3; k++) {                                                          // 4) rubber bits falling
+      chain(noise(0.014, (x) => 1 - x), "bandpass", 2500 + Math.random() * 2500, 2, 0.3, t + 0.05 + k * 0.035 + Math.random() * 0.02);
+    }
   } catch (e) { /* no sound, no problem */ }
 }
 
@@ -930,31 +947,45 @@ function Celebrate({ burst, duck, onNext }) {
   const [cut, setCut] = useState(false);
   const left = BALLOONS.length - popped.length;
 
+  const [songOn, setSongOn] = useState(false); // is the birthday song playing?
   const song = useRef(null);
   const fade = useRef(null);
-  const popCount = useRef(0);
+  const looping = useRef(false);
   const stopSong = () => {
+    setSongOn(false);
+    looping.current = false;
     clearInterval(fade.current);
     song.current?.stop?.();
     song.current?.pause?.();
     song.current = null;
     duck(false);
   };
-  const startSong = (soft = false) => {
-    stopSong();
-    duck(true); // the main track stays silent while the birthday song plays
-    const a = new Audio(BIRTHDAY_SONG);
-    song.current = a;
-    a.onended = () => duck(false); // when the song ends, the main track comes back
-    if (soft) { // fade in, so it comes in just after the last pop
-      a.volume = 0; let v = 0;
-      fade.current = setInterval(() => { v = Math.min(1, v + 0.12); a.volume = v; if (v >= 1) clearInterval(fade.current); }, 60);
-    }
-    a.play().catch(() => { // no mp3 found: use the built-in melody
-      if (song.current === a) song.current = playMelody(() => duck(false), soft ? 0.5 : 0.1);
-    });
+  const melodyLoop = (delay = 0.1) => { // the built-in tune, repeated until it is stopped
+    let h = null;
+    h = playMelody(() => { if (looping.current && song.current === h) melodyLoop(0.9); }, delay);
+    song.current = h;
   };
-  useEffect(() => { duck(true); return stopSong; }, []); // main track is stopped as soon as she arrives here
+  const startSong = () => {
+    stopSong();
+    looping.current = true;
+    duck(true); // the main track stays silent while the birthday song plays
+    setSongOn(true);
+    const a = new Audio(BIRTHDAY_SONG);
+    a.loop = true; // keeps playing until the cake is cut
+    song.current = a;
+    a.play().catch(() => { if (song.current === a) melodyLoop(); }); // no mp3 found: use the built-in melody
+  };
+  const fadeOutSong = () => { // the cake is cut: the song fades away and the main track comes back
+    const a = song.current;
+    looping.current = false;
+    if (a && a.pause && !a.stop) {
+      let v = a.volume;
+      clearInterval(fade.current);
+      fade.current = setInterval(() => { v = Math.max(0, v - 0.1); a.volume = v; if (v <= 0) stopSong(); }, 60);
+    } else stopSong();
+  };
+  useEffect(() => { startSong(); return stopSong; }, []);
+  useEffect(() => { if (cut) fadeOutSong(); }, [cut]);
 
   useEffect(() => {
     if (stage === "balloons" && left === 0) {
@@ -968,8 +999,6 @@ function Celebrate({ burst, duck, onNext }) {
     playPop();
     setPopped((p) => [...p, i]);
     burst(e.clientX, e.clientY, ["💥", "✨", "🎉"], 6);
-    popCount.current += 1;
-    if (popCount.current === BALLOONS.length) startSong(true); // last balloon popped: now the birthday song
   };
   const blow = (e) => {
     e.stopPropagation();
@@ -986,13 +1015,13 @@ function Celebrate({ burst, duck, onNext }) {
       burst(window.innerWidth / 2, window.innerHeight * 0.7, ["🎉", "🎂", "💖", "✨", "🍰"], 40);
     }, 700);
   };
-  const btn = "mt-6 rounded-full bg-amber-300 px-8 py-3 font-semibold text-[#1c0826] transition hover:scale-105 active:scale-95";
+  const btn = "mt-6 rounded-full bg-amber-300 px-8 py-3 text-xl font-semibold text-[#1c0826] transition hover:scale-105 active:scale-95";
 
   return (
     <section className="mx-auto max-w-2xl px-6 py-12 text-center">
-      <button onClick={startSong} className="mb-6 rounded-full border border-rose-300 px-4 py-1.5 text-lg text-rose-100 transition hover:bg-white/10">
-        🎵 Play birthday song again
-      </button>
+      {!cut && <button onClick={() => (songOn ? stopSong() : startSong())} className="mb-6 rounded-full border border-rose-300 px-5 py-1.5 text-xl text-rose-100 transition hover:bg-white/10">
+        {songOn ? "⏸ Stop the birthday song" : "▶ Start the birthday song"}
+      </button>}
       {stage === "balloons" && (
         <>
           <h2 className="font-script text-5xl text-rose-50 sm:text-6xl">Pop the balloons!</h2>
@@ -1124,7 +1153,7 @@ function Lock({ onUnlock }) {
             background: "#fda4af", color: "#1c0826", padding: "14px 28px", borderRadius: 999,
             fontSize: 22, fontWeight: 700, boxShadow: "0 10px 30px rgba(0,0,0,.5)", animation: "shake .5s ease",
           }}>
-          Try Again Babe 💔
+          Try Again Cutie 💔
         </div>
       )}
 
@@ -1178,11 +1207,11 @@ function MusicPlayer({ track, playing, onPick, onToggle, onNext }) {
     return () => document.removeEventListener("pointerdown", close, true);
   }, [open]);
   return (
-    <div ref={box} className="fixed bottom-4 right-4 z-40" onClick={(e) => e.stopPropagation()}>
+    <div ref={box} className="plain-font fixed bottom-4 right-4 z-40" onClick={(e) => e.stopPropagation()}>
       {open && (
         <div className="pop mb-3 w-60 rounded-2xl bg-[#3a1450] p-4 shadow-2xl ring-1 ring-rose-300/30">
           <div className="mb-3 flex items-center justify-between">
-            <button onClick={onToggle} className="rounded-full bg-amber-300 px-4 py-1.5 text-lg font-semibold text-[#1c0826]">
+            <button onClick={onToggle} className="fw rounded-full bg-amber-300 px-4 py-1.5 text-lg text-[#1c0826]">
               {playing ? "Pause" : "Play"}
             </button>
             <button onClick={onNext} className="text-lg text-rose-200 hover:text-white">Next song</button>
@@ -1191,7 +1220,7 @@ function MusicPlayer({ track, playing, onPick, onToggle, onNext }) {
             {TRACKS.map((t, i) => (
               <li key={t.src}>
                 <button onClick={() => onPick(i)}
-                  className={`w-full rounded-lg px-3 py-1.5 text-left text-lg transition ${i === track ? "bg-rose-300 font-semibold text-[#1c0826]" : "text-rose-100 hover:bg-white/10"}`}>
+                  className={`w-full rounded-lg px-3 py-1.5 text-left text-lg transition ${i === track ? "fw bg-rose-300 text-[#1c0826]" : "text-rose-100 hover:bg-white/10"}`}>
                   {i === track && playing ? "♪ " : ""}{t.title}
                 </button>
               </li>
@@ -1270,7 +1299,8 @@ function useNeonHearts() {
 /* ───────── app ───────── */
 export default function App() {
   const [page, setPage] = useState(0);
-  const [burst, layer] = useBursts();
+  const [burst, layer, clearBursts] = useBursts();
+  useEffect(() => { clearBursts(); }, [page]); // emojis from the last page never carry over into the next one
   const [neon, neonLayer] = useNeonHearts();
   useEffect(() => { loadThree().catch(() => {}); }, []); // pre-load the 3D cake library in the background
   const go = (i) => { setPage(i); window.scrollTo({ top: 0 }); };
@@ -1299,6 +1329,9 @@ export default function App() {
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Great+Vibes&family=Dancing+Script:wght@500;600;700&family=Cormorant+Garamond:ital,wght@1,600;1,700&display=swap');
         .font-nav{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-weight:700}
+        button{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-weight:700;font-size-adjust:.5}
+        .plain-font button{font-family:inherit;font-style:normal;font-weight:400;font-size-adjust:none}
+        .plain-font button.fw{font-weight:600}
         .font-display{font-family:'Dancing Script','Segoe Script',cursive;font-weight:600}
         .font-body{font-family:'Dancing Script','Segoe Script',cursive;font-weight:500;font-size:1.2rem}
         @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
@@ -1388,7 +1421,7 @@ export default function App() {
       {(page === 1 || page === 2) && (
         <div className="relative z-10 px-6 pb-28 text-center" onClick={(e) => e.stopPropagation()}>
           <button onClick={() => go(page + 1)}
-            className="rounded-full bg-amber-300 px-8 py-3 font-semibold text-[#1c0826] transition hover:scale-105 active:scale-95">
+            className="rounded-full bg-amber-300 px-8 py-3 text-xl font-semibold text-[#1c0826] transition hover:scale-105 active:scale-95">
             Next ➜
           </button>
         </div>
