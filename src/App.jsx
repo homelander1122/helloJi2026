@@ -1984,7 +1984,7 @@ function Celebrate({ burst, duck, onNext }) {
           onClick={() => (songOn ? stopSong() : startSong())}
           className="mb-6 rounded-full border border-rose-300 px-5 py-1.5 text-xl text-rose-100 transition hover:bg-white/10"
         >
-          {songOn ? "❚❚ Stop the birthday song" : "▶ Start the birthday song"}
+          {songOn ? "⏸ Stop the birthday song" : "▶ Start the birthday song"}
         </button>
       )}
       {stage === "balloons" && (
