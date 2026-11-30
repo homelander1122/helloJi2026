@@ -682,41 +682,52 @@ function Surprise({ burst, onRestart }) {
   const [yes, setYes] = useState(false);
   // the cheeky "No" button: it runs away all over the screen, shrinks, and finally gives up
   const [tries, setTries] = useState(0);
-  const [pos, setPos] = useState(null);   // null = still sitting next to "Yes"
+  const [pos, setPos] = useState(null); // null = still sitting next to "Yes"
   const [tilt, setTilt] = useState(0);
   const noRef = useRef(null);
-  const noSize = useRef({ w: 90, h: 48, holderW: 90 }); // w: widest the button can ever be, holderW: its width at the start
-  const ghostRef = useRef(null);
+  const noSize = useRef({ w: 90, h: 48 });
   const lastPos = useRef(null);
   const lastDodge = useRef(0);
   const GIVE_UP = 9;
   const giveUp = tries >= GIVE_UP;
-  const NO_LINES = ["No", "Are you sure? 🥺", "Think again Cutie😏", "Wrong button! 🤧", "Too slow 😜", "Nice try cutie😂", "Error 404: “No” not found", "Cutie please? 🥹", "Okay okay…"];
-  const CAPTIONS = ["Choose wisely 😉", "The No button is feeling shy 🙈", "It really doesn't want to be caught 😂", "Maybe try the other one 👉",
-    "It's getting dizzy 🥴", "Still trying? I admire the effort 😌", "The Yes button is getting bigger… 👀", "The No button has left the chat 🏃", "Fine, it gave up. Your move 💖"];
+  const NO_LINES = [
+    "No",
+    "Are you sure? 🥺",
+    "Think again Cutie😏",
+    "Wrong button! 🤧",
+    "Too slow 😜",
+    "Nice try cutie😂",
+    "Error 404: “No” not found",
+    "Cutie please? 🥹",
+    "Okay okay…",
+  ];
+  const CAPTIONS = [
+    "Choose wisely 😉",
+    "The No button is feeling shy 🙈",
+    "It really doesn't want to be caught 😂",
+    "Maybe try the other one 👉",
+    "It's getting dizzy 🥴",
+    "Still trying? I admire the effort 😌",
+    "The Yes button is getting bigger… 👀",
+    "The No button has left the chat 🏃",
+    "Fine, it gave up. Your move 💖",
+  ];
 
-  const GAP = 20; // the button always keeps this much space from the screen edges
-  const budget = () => { // the biggest box the No button can ever fill: longest text + a little room for the tilt
-    const w = (ghostRef.current ? ghostRef.current.offsetWidth : 160) + 12;
-    const h = (noRef.current ? noRef.current.offsetHeight : 56) + 36;
-    return { w: Math.min(w, window.innerWidth - GAP * 2), h };
-  };
-  const spot = () => { // a new place for that box: on screen, away from the last spot, and never on top of anything marked data-avoid
-    const W = window.innerWidth, H = window.innerHeight, { w, h } = budget();
-    const rects = [...document.querySelectorAll("[data-avoid]")].map((el) => el.getBoundingClientRect());
-    const free = (x, y) => !rects.some((r) => x < r.right + 14 && x + w > r.left - 14 && y < r.bottom + 14 && y + h > r.top - 14);
-    const pick = () => ({ x: GAP + Math.random() * Math.max(0, W - GAP * 2 - w), y: GAP + Math.random() * Math.max(0, H - GAP * 2 - h) });
-    for (let i = 0; i < 80; i++) {
-      const c = pick(), l = lastPos.current;
-      if (free(c.x, c.y) && (!l || Math.hypot(c.x - l.x, c.y - l.y) > 120)) return c;
+  const spot = () => {
+    // a new place on screen, away from the last one, never under the menu or the music button
+    const W = window.innerWidth,
+      H = window.innerHeight,
+      { w, h } = noSize.current;
+    const pick = () => ({
+      x: 12 + Math.random() * Math.max(10, W - w - 24),
+      y: 90 + Math.random() * Math.max(10, H - h - 190),
+    });
+    for (let i = 0; i < 12; i++) {
+      const c = pick(),
+        l = lastPos.current;
+      if (!l || Math.hypot(c.x - l.x, c.y - l.y) > 160) return c;
     }
-    for (let i = 0; i < 80; i++) { const c = pick(); if (free(c.x, c.y)) return c; }
-    return { x: GAP, y: H - GAP - h }; // nothing free (very small screen): bottom-left corner
-  };
-  const toPct = (x, y) => { // pixel corner -> percent position inside the see-through overlay (see the style further down)
-    const W = window.innerWidth, H = window.innerHeight, { w, h } = budget();
-    const pct = (v, total) => Math.max(0, Math.min(100, (v / Math.max(1, total)) * 100));
-    return { px: pct(x - GAP, W - GAP * 2 - w), py: pct(y - GAP, H - GAP * 2 - h) };
+    return pick();
   };
   const dodge = (e) => {
     if (e && e.preventDefault) e.preventDefault();
@@ -724,38 +735,48 @@ function Surprise({ burst, onRestart }) {
     if (giveUp || now - lastDodge.current < 250) return; // touch fires several events at once
     lastDodge.current = now;
     let from = lastPos.current;
-    if (pos === null && noRef.current) { // first jump: start exactly where the button sits now
-      const el = noRef.current, r = el.getBoundingClientRect(), W = window.innerWidth, H = window.innerHeight;
-      noSize.current = { w: el.offsetWidth, h: el.offsetHeight, holderW: el.offsetWidth };
+    if (pos === null && noRef.current) {
+      const r = noRef.current.getBoundingClientRect();
+      noSize.current = { w: r.width, h: r.height };
       from = { x: r.left, y: r.top };
-      const pct = (v, total) => Math.max(0, Math.min(100, (v / Math.max(1, total)) * 100));
-      setPos({ px: pct(r.left - GAP, W - GAP * 2 - el.offsetWidth), py: pct(r.top - GAP, H - GAP * 2 - el.offsetHeight) });
+      setPos(from);
     }
     const to = spot();
-    if (from) burst(from.x + 40, from.y + 28, ["", "", "", "", ""], 3);
+    if (from)
+      burst(
+        from.x + noSize.current.w / 2,
+        from.y + noSize.current.h / 2,
+        ["", "", "", "", ""],
+        3,
+      );
     lastPos.current = to;
-    setTilt((Math.random() - 0.5) * 12);
+    setTilt((Math.random() - 0.5) * 24);
     setTries((t) => t + 1);
-    const target = toPct(to.x, to.y);
-    if (pos === null) requestAnimationFrame(() => requestAnimationFrame(() => setPos(target)));
-    else setPos(target);
+    if (pos === null)
+      requestAnimationFrame(() => requestAnimationFrame(() => setPos(to)));
+    else setPos(to);
   };
-  useEffect(() => { if (giveUp) setPos(null); }, [giveUp]); // it gives up and comes back next to "Yes"
-  useEffect(() => { // it never sits still for long
+  useEffect(() => {
+    if (giveUp) setPos(null);
+  }, [giveUp]); // it gives up and comes back next to "Yes"
+  useEffect(() => {
+    // it never sits still for long
     if (pos === null || giveUp) return;
-    const id = setInterval(() => { const to = spot(); lastPos.current = to; setTilt((Math.random() - 0.5) * 12); setPos(toPct(to.x, to.y)); }, 1700);
+    const id = setInterval(() => {
+      const to = spot();
+      lastPos.current = to;
+      setTilt((Math.random() - 0.5) * 24);
+      setPos(to);
+    }, 1700);
     return () => clearInterval(id);
   }, [pos === null, giveUp]);
-  useEffect(() => { // turning the phone or resizing the window: find a fresh safe place
-    if (pos === null) return;
-    const onResize = () => { const to = spot(); lastPos.current = to; setPos(toPct(to.x, to.y)); };
-    window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
-  }, [pos === null]);
   const [bloom, setBloom] = useState(false);
   const [typed, setTyped] = useState(false); // love message finished typing
   const again = useRef(null);
-  useEffect(() => { if (typed) again.current?.scrollIntoView({ behavior: "smooth", block: "center" }); }, [typed]);
+  useEffect(() => {
+    if (typed)
+      again.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [typed]);
   const accept = () => setBloom(true); // first the blossom scene, then the birthday message
   const reveal = () => {
     setYes(true); // the message sits under the flowers and shows as they fade
@@ -765,55 +786,99 @@ function Surprise({ burst, onRestart }) {
       {bloom && <Blossom onCovered={reveal} onDone={() => setBloom(false)} />}
       {bloom && !yes ? null : !yes ? (
         <>
-          <h2 data-avoid className="font-script text-5xl text-rose-50 sm:text-7xl">One last question, <HerName /></h2>
-          <p data-avoid className="font-script mt-4 text-4xl text-amber-300 sm:text-5xl">Will you keep being mine?</p>
+          <h2 className="font-script text-5xl text-rose-50 sm:text-7xl">
+            One last question, <HerName />
+          </h2>
+          <p className="font-script mt-4 text-4xl text-amber-300 sm:text-5xl">
+            Will you keep being mine?
+          </p>
           <div className="mt-12 flex flex-wrap items-center justify-center gap-6">
-            <span data-avoid className="inline-block" style={{ transform: `scale(${Math.min(1 + tries * 0.08, 1.6)})`, transition: "transform .45s cubic-bezier(.34,1.56,.64,1)" }}>
-              <button onClick={accept}
+            <span
+              className="inline-block"
+              style={{
+                transform: `scale(${Math.min(1 + tries * 0.08, 1.6)})`,
+                transition: "transform .45s cubic-bezier(.34,1.56,.64,1)",
+              }}
+            >
+              <button
+                onClick={accept}
                 className="yes-btn rounded-full px-9 py-3 text-xl font-bold text-[#1c0826]"
-                style={{ background: "linear-gradient(135deg,#ffd166,#ff8fb1)" }}>
+                style={{
+                  background: "linear-gradient(135deg,#ffd166,#ff8fb1)",
+                }}
+              >
                 Yes 💖
               </button>
             </span>
-            {pos !== null && <span aria-hidden="true" className="inline-block" style={{ width: noSize.current.holderW, height: noSize.current.h }} />}
-            <button ref={ghostRef} aria-hidden="true" tabIndex={-1} disabled
-              className="font-nav pointer-events-none invisible absolute whitespace-nowrap rounded-full border px-6 py-3 text-xl">
-              {[...NO_LINES, "Okay… YES 😭"].reduce((a, b) => (b.length > a.length ? b : a))}
+            {pos !== null && (
+              <span
+                aria-hidden="true"
+                className="inline-block"
+                style={{ width: noSize.current.w, height: noSize.current.h }}
+              />
+            )}
+            <button
+              ref={noRef}
+              onPointerEnter={dodge}
+              onPointerDown={giveUp ? undefined : dodge}
+              onClick={giveUp ? accept : dodge}
+              className={`font-nav whitespace-nowrap rounded-full border border-rose-300/70 bg-white/10 px-6 py-3 text-xl text-rose-100 shadow-lg backdrop-blur-sm ${giveUp ? "pop" : ""}`}
+              style={
+                pos === null
+                  ? {
+                      transform: `scale(${giveUp ? 1 : Math.max(0.7, 1 - tries * 0.04)})`,
+                    }
+                  : {
+                      position: "fixed",
+                      left: pos.x,
+                      top: pos.y,
+                      zIndex: 60,
+                      transform: `scale(${Math.max(0.7, 1 - tries * 0.04)}) rotate(${tilt}deg)`,
+                      transition:
+                        "left .45s cubic-bezier(.34,1.56,.64,1), top .45s cubic-bezier(.34,1.56,.64,1), transform .45s ease",
+                    }
+              }
+            >
+              {giveUp
+                ? "Okay… YES 😭"
+                : NO_LINES[Math.min(tries, NO_LINES.length - 1)]}
             </button>
-            {(() => {
-              const small = Math.max(0.7, 1 - tries * 0.04);
-              const noProps = {
-                ref: noRef, onPointerEnter: dodge, onPointerDown: giveUp ? undefined : dodge, onClick: giveUp ? accept : dodge,
-              };
-              const label = giveUp ? "Okay… YES 😭" : NO_LINES[Math.min(tries, NO_LINES.length - 1)];
-              const look = "font-nav whitespace-nowrap rounded-full border border-rose-300/70 bg-white/10 px-6 py-3 text-xl text-rose-100 shadow-lg backdrop-blur-sm";
-              return pos === null ? (
-                <button {...noProps} className={`${look} ${giveUp ? "pop" : ""}`} style={{ transform: `scale(${giveUp ? 1 : small})` }}>{label}</button>
-              ) : (
-                // percent placement + translate(-same%) keeps the button inside this layer, whatever its width
-                <div className="pointer-events-none fixed z-[60]" style={{ inset: GAP }}>
-                  <button {...noProps} className={`${look} pointer-events-auto absolute`}
-                    style={{ left: `${pos.px}%`, top: `${pos.py}%`, maxWidth: `calc(100vw - ${GAP * 2}px)`,
-                      transform: `translate(-${pos.px}%, -${pos.py}%) scale(${small}) rotate(${tilt}deg)`,
-                      transition: "left .45s cubic-bezier(.34,1.56,.64,1), top .45s cubic-bezier(.34,1.56,.64,1), transform .45s ease" }}>
-                    {label}
-                  </button>
-                </div>
-              );
-            })()}
           </div>
-          <p key={tries} data-avoid className="font-nav rise mt-6 min-h-[2rem] text-xl text-rose-200 sm:text-2xl">{CAPTIONS[Math.min(tries, CAPTIONS.length - 1)]}</p>
+          <p
+            key={tries}
+            className="font-nav rise mt-6 min-h-[2rem] text-xl text-rose-200 sm:text-2xl"
+          >
+            {CAPTIONS[Math.min(tries, CAPTIONS.length - 1)]}
+          </p>
         </>
       ) : (
         <div className="py-8">
           <p className="pop text-6xl">💖</p>
-          <h2 className="rise font-script mt-4 text-6xl leading-tight sm:text-8xl" style={{ animationDelay: "0.3s", color: "#ffe4ec" }}>Again {OCCASION} My Love!</h2>
-          <p className="rise font-nav mt-4 text-3xl sm:text-4xl" style={{ animationDelay: "0.8s", color: "#ffe4ec" }}>Every version of me will always choose you.</p>
-          <p className="rise font-display mt-2 text-3xl sm:text-4xl" style={{ animationDelay: "1.3s", color: "#fcd34d" }}>Yours, {ME}</p>
+          <h2
+            className="rise font-script mt-4 text-6xl leading-tight sm:text-8xl"
+            style={{ animationDelay: "0.3s", color: "#ffe4ec" }}
+          >
+            Again {OCCASION} My Love!
+          </h2>
+          <p
+            className="rise font-nav mt-4 text-3xl sm:text-4xl"
+            style={{ animationDelay: "0.8s", color: "#ffe4ec" }}
+          >
+            Every version of me will always choose you.
+          </p>
+          <p
+            className="rise font-display mt-2 text-3xl sm:text-4xl"
+            style={{ animationDelay: "1.3s", color: "#fcd34d" }}
+          >
+            Yours, {ME}
+          </p>
           <LoveLines text={LOVE_LINE} onDone={() => setTyped(true)} />
           {typed && (
-            <button ref={again} onClick={onRestart}
-              className="rise mb-16 mt-6 rounded-full bg-amber-300 px-8 py-3 text-xl font-semibold text-[#1c0826] transition hover:scale-105 active:scale-95">
+            <button
+              ref={again}
+              onClick={onRestart}
+              className="rise mb-16 mt-6 rounded-full bg-amber-300 px-8 py-3 text-xl font-semibold text-[#1c0826] transition hover:scale-105 active:scale-95"
+            >
               ↺ Start again
             </button>
           )}
@@ -822,7 +887,6 @@ function Surprise({ burst, onRestart }) {
     </section>
   );
 }
-
 
 // Built-in "Happy Birthday" melody (fallback when there is no mp3)
 const MELODY = [
@@ -2639,7 +2703,7 @@ export default function App() {
             </div>
           )}
 
-          <footer className="font-nav relative z-10 mt-auto pb-6 pt-4 text-center text-xl text-rose-200 sm:text-2xl">
+          <footer className="font-nav relative z-10 mt-auto pb-6 pt-6 text-center text-xl text-rose-200 sm:text-2xl">
             Made with love 💗
           </footer>
 
