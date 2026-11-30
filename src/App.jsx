@@ -2703,7 +2703,7 @@ export default function App() {
             </div>
           )}
 
-          <footer className="font-nav relative z-10 mt-auto pb-6 pt-6 text-center text-xl text-rose-200 sm:text-2xl">
+          <footer className="font-nav relative z-10 mt-auto pb-6 pt-8 text-center text-xl text-rose-200 sm:text-2xl">
             Made with love 💗
           </footer>
 
