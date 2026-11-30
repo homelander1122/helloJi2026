@@ -959,7 +959,7 @@ function playMelody(onDone, delay = 0.1) {
 let popCtx = null;
 // A balloon pop is four things at once: a sharp crack, the rubber snapping, a thump of air, and bits of rubber falling.
 // Put a real recording at public/sounds/pop.mp3 (and set POP_FILE) if you ever want the real thing.
-const POP_FILE = "";
+const POP_FILE = "/music/pop.mp3";
 function playPop() {
   if (POP_FILE) {
     const a = new Audio(POP_FILE);
